@@ -1,4 +1,10 @@
 import { IPayment, IFee } from '../../domain/interfaces';
+import { Request } from 'express';
+
+// Extended Express Request with validated body
+export interface ValidatedRequest<T = any> extends Request {
+  validatedBody: T;
+}
 
 // API Request Types
 export interface CreatePaymentRequest {

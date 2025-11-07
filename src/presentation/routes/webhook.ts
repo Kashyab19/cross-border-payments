@@ -198,42 +198,51 @@ async function handleStripePaymentSucceeded(stripeEvent: any): Promise<void> {
     });
 
     // Update payment status and create event
-    await prisma.$transaction(async (tx: PrismaTransaction) => {
-      // Update payment
-      await tx.payment.update({
-        where: { id: paymentId },
-        data: { 
-          externalReference: paymentIntent.id,
-          updatedAt: new Date()
-        }
-      });
-
-      // Create event
-      await tx.paymentEvent.create({
-        data: {
-          paymentId,
-          eventType: 'stripe_payment_succeeded',
+    try {
+      await prisma.$transaction(async (tx: PrismaTransaction) => {
+        // Update payment
+        await tx.payment.update({
+          where: { id: paymentId },
           data: {
-            paymentIntentId: paymentIntent.id,
-            amount: paymentIntent.amount,
-            currency: paymentIntent.currency,
-            stripeEventId: stripeEvent.id
-          },
-          source: 'stripe_webhook'
-        }
-      });
-    });
+            externalReference: paymentIntent.id,
+            updatedAt: new Date()
+          }
+        });
 
-    // Send customer notification webhook
-    await webhookService.sendPaymentWebhook(
-      paymentId,
-      WebhookEventType.PAYMENT_PROCESSING,
-      { 
-        step: 'onramp_completed',
-        provider: 'stripe',
-        externalReference: paymentIntent.id
-      }
-    );
+        // Create event
+        await tx.paymentEvent.create({
+          data: {
+            paymentId,
+            eventType: 'stripe_payment_succeeded',
+            data: {
+              paymentIntentId: paymentIntent.id,
+              amount: paymentIntent.amount,
+              currency: paymentIntent.currency,
+              stripeEventId: stripeEvent.id
+            },
+            source: 'stripe_webhook'
+          }
+        });
+      });
+
+      // Send customer notification webhook
+      await webhookService.sendPaymentWebhook(
+        paymentId,
+        WebhookEventType.PAYMENT_PROCESSING,
+        {
+          step: 'onramp_completed',
+          provider: 'stripe',
+          externalReference: paymentIntent.id
+        }
+      );
+    } catch (transactionError) {
+      logger.error('Transaction failed in Stripe payment handling', {
+        stripeEventId: stripeEvent.id,
+        paymentId,
+        error: transactionError instanceof Error ? transactionError.message : transactionError
+      });
+      throw transactionError;
+    }
 
   } catch (error) {
     logger.error('Failed to handle Stripe payment succeeded', {

@@ -1,23 +1,23 @@
 import express from 'express';
 import { PaymentService } from '../../application/services/PaymentService';
-import { 
-  validateCreatePayment, 
-  validateGetQuote, 
-  validateSupportedCurrencies 
+import {
+  validateCreatePayment,
+  validateGetQuote,
+  validateSupportedCurrencies
 } from '../middleware/validation';
 import { logger } from '../../infrastructure/logger';
-import { CreatePaymentRequest, ApiResponse } from '../types';
+import { CreatePaymentRequest, ApiResponse, ValidatedRequest, PaymentQuoteRequest } from '../types';
 
 const router = express.Router();
 const paymentService = new PaymentService();
 
 // POST /api/v1/quote - Get payment quote
-router.post('/quote', 
+router.post('/quote',
   validateGetQuote,
   validateSupportedCurrencies,
   async (req: express.Request, res: express.Response) => {
     try {
-      const quoteRequest = (req as any).validatedBody;
+      const quoteRequest = (req as ValidatedRequest<PaymentQuoteRequest>).validatedBody;
       
       const quote = await paymentService.createPaymentQuote(quoteRequest);
       
@@ -53,7 +53,7 @@ router.post('/payments',
   validateSupportedCurrencies,
   async (req: express.Request, res: express.Response) => {
     try {
-      const paymentRequest: CreatePaymentRequest = (req as any).validatedBody;
+      const paymentRequest = (req as ValidatedRequest<CreatePaymentRequest>).validatedBody;
       
       const result = await paymentService.createPayment(paymentRequest);
       

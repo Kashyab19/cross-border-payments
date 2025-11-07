@@ -159,8 +159,8 @@ export class MockOfframpProvider {
       await this.delay(300 + Math.random() * 500);
 
       // Mock transfer data
-      const statuses = ['pending', 'processing', 'completed', 'failed'];
-      const randomStatus = statuses[Math.floor(Math.random() * statuses.length)] as any;
+      const statuses: Array<'pending' | 'processing' | 'completed' | 'failed'> = ['pending', 'processing', 'completed', 'failed'];
+      const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
 
       return {
         id: transferId,
@@ -218,19 +218,30 @@ export class MockOfframpProvider {
           }
         };
 
-        logger.info('Offramp webhook sent', {
+        logger.info('Offramp webhook sending', {
           eventId: webhookEvent.id,
           paymentId: data.paymentId,
           status: data.status,
           delay: webhookDelay
         });
 
-        // TODO: Actually send HTTP request to our webhook endpoint
-        // await fetch(this.webhookUrl + '/webhooks/offramp', {
-        //   method: 'POST',
-        //   headers: { 'Content-Type': 'application/json' },
-        //   body: JSON.stringify(webhookEvent)
-        // });
+        // Send HTTP request to our webhook endpoint
+        await fetch(this.webhookUrl + '/webhooks/offramp', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'OfframpProvider-Webhook/1.0'
+          },
+          body: JSON.stringify(webhookEvent)
+        }).then(response => {
+          if (!response.ok) {
+            throw new Error(`Webhook delivery failed with status ${response.status}`);
+          }
+          logger.info('Offramp webhook delivered successfully', {
+            eventId: webhookEvent.id,
+            paymentId: data.paymentId
+          });
+        });
 
       } catch (error) {
         logger.error('Failed to send offramp webhook', {

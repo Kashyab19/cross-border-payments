@@ -24,8 +24,16 @@ interface PaymentEvent {
   data: any;
 }
 
-interface Fee {
-  amount: number;
+interface PrismaFee {
+  id: string;
+  paymentId: string;
+  type: string;
+  amount: any; // Prisma Decimal
+  currency: string;
+  rate: any | null;
+  provider: string | null;
+  description: string | null;
+  createdAt: Date;
 }
 
 const router = express.Router();
@@ -192,7 +200,9 @@ router.get('/payments/:id/details', async (req: express.Request, res: express.Re
     }));
 
     // Calculate totals
-    const totalFees = payment.fees.reduce((sum: number, fee: any) => sum + Number(fee.amount), 0);
+    const totalFees = payment.fees.reduce((sum: number, fee: PrismaFee) => {
+      return sum + Number(fee.amount);
+    }, 0);
     const netAmount = Number(payment.targetAmount || 0) - totalFees;
 
     const response: ApiResponse = {

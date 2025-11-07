@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { logger } from '../../infrastructure/logger';
+import { ValidatedRequest } from '../types';
 
 // Validation schemas
 export const createPaymentSchema = z.object({
@@ -37,9 +38,9 @@ export function validateRequest<T>(schema: z.ZodSchema<T>) {
     try {
       // Validate request body
       const validatedData = schema.parse(req.body);
-      
-      // Attach validated data to request
-      (req as any).validatedBody = validatedData;
+
+      // Attach validated data to request (properly typed)
+      (req as ValidatedRequest<T>).validatedBody = validatedData;
       
       logger.debug('Request validation successful', {
         endpoint: req.path,

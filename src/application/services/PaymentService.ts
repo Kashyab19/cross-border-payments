@@ -7,6 +7,7 @@ import { ExchangeService } from './ExchangeService';
 import { WebhookService } from './WebhookService';
 import { logger } from '../../infrastructure/logger';
 import { v4 as uuidv4 } from 'uuid';
+import { Decimal } from '@prisma/client/runtime/library';
 
 export class PaymentService {
   private feeCalculator: FeeCalculator;
@@ -36,19 +37,23 @@ export class PaymentService {
       // 2. Calculate fees
       const feeResult = await this.feeCalculator.calculateFees(request);
 
-      // 3. Calculate amounts
-      const sourceAmountAfterFees = request.sourceAmount - feeResult.totalFeeAmount;
-      const targetAmount = sourceAmountAfterFees * exchangeRate;
-      const netAmount = targetAmount; // Net amount recipient receives
+      // 3. Calculate amounts using Decimal for precision
+      const sourceAmountDecimal = new Decimal(request.sourceAmount);
+      const feeAmountDecimal = new Decimal(feeResult.totalFeeAmount);
+      const exchangeRateDecimal = new Decimal(exchangeRate);
+
+      const sourceAmountAfterFees = sourceAmountDecimal.minus(feeAmountDecimal);
+      const targetAmountDecimal = sourceAmountAfterFees.times(exchangeRateDecimal);
+      const netAmount = targetAmountDecimal; // Net amount recipient receives
 
       const quote: PaymentQuote = {
         sourceAmount: request.sourceAmount,
         sourceCurrency: request.sourceCurrency,
-        targetAmount: Number(targetAmount.toFixed(2)),
+        targetAmount: targetAmountDecimal.toDecimalPlaces(2).toNumber(),
         targetCurrency: request.targetCurrency,
         exchangeRate: exchangeRate,
         totalFees: feeResult.totalFeeAmount,
-        netAmount: Number(netAmount.toFixed(2)),
+        netAmount: netAmount.toDecimalPlaces(2).toNumber(),
         expiresAt: new Date(Date.now() + 15 * 60 * 1000) // Expires in 15 minutes
       };
 
