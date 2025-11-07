@@ -203,18 +203,29 @@ export class MockStripeProvider {
         };
 
         // In a real app, this would be an HTTP POST to our webhook endpoint
-        logger.info('Stripe webhook sent', {
+        logger.info('Stripe webhook sending', {
           eventId: webhookEvent.id,
           paymentId: data.paymentId,
           status: data.status
         });
 
-        // TODO: Actually send HTTP request to our webhook endpoint
-        // await fetch(this.webhookUrl + '/webhooks/stripe', {
-        //   method: 'POST',
-        //   headers: { 'Content-Type': 'application/json' },
-        //   body: JSON.stringify(webhookEvent)
-        // });
+        // Send HTTP request to our webhook endpoint
+        await fetch(this.webhookUrl + '/webhooks/stripe', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'Stripe-Webhook/1.0'
+          },
+          body: JSON.stringify(webhookEvent)
+        }).then(response => {
+          if (!response.ok) {
+            throw new Error(`Webhook delivery failed with status ${response.status}`);
+          }
+          logger.info('Stripe webhook delivered successfully', {
+            eventId: webhookEvent.id,
+            paymentId: data.paymentId
+          });
+        });
 
       } catch (error) {
         logger.error('Failed to send Stripe webhook', {

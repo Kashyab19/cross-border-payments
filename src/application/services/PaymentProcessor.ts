@@ -121,7 +121,9 @@ export class PaymentProcessor {
 
       if (conversionResult.status === 'failed') {
         // Need to refund the onramp charge
-        await this.refundOnramp(onrampResult.details.chargeId);
+        if (onrampResult.details?.chargeId) {
+          await this.refundOnramp(onrampResult.details.chargeId);
+        }
         await this.updatePaymentStatus(paymentId, PaymentStatus.FAILED, `Currency conversion failed: ${conversionResult.error}`);
         
         return {
@@ -140,7 +142,9 @@ export class PaymentProcessor {
 
       if (offrampResult.status === 'failed') {
         // Need to refund everything
-        await this.refundOnramp(onrampResult.details.chargeId);
+        if (onrampResult.details?.chargeId) {
+          await this.refundOnramp(onrampResult.details.chargeId);
+        }
         await this.updatePaymentStatus(paymentId, PaymentStatus.FAILED, `Offramp failed: ${offrampResult.error}`);
         
         return {

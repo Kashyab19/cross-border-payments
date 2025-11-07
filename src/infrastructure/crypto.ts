@@ -141,14 +141,25 @@ export class WebhookSecurity {
       // Block internal/private IPs in production
       if (process.env.NODE_ENV === 'production') {
         const hostname = parsed.hostname;
-        
-        // Block localhost, private IPs, etc.
+
+        // Block localhost and loopback addresses (IPv4 and IPv6)
         if (
           hostname === 'localhost' ||
-          hostname.startsWith('127.') ||
-          hostname.startsWith('192.168.') ||
-          hostname.startsWith('10.') ||
-          hostname.startsWith('172.')
+          hostname === '::1' || // IPv6 loopback
+          hostname.startsWith('127.') || // IPv4 loopback
+          hostname.startsWith('192.168.') || // Private IPv4
+          hostname.startsWith('10.') || // Private IPv4
+          hostname.startsWith('172.16.') || // Private IPv4 (172.16.0.0/12)
+          hostname.startsWith('172.17.') ||
+          hostname.startsWith('172.18.') ||
+          hostname.startsWith('172.19.') ||
+          hostname.startsWith('172.2') || // 172.20-29
+          hostname.startsWith('172.30.') ||
+          hostname.startsWith('172.31.') ||
+          hostname.startsWith('169.254.') || // Link-local IPv4
+          hostname.startsWith('fc00:') || // IPv6 Unique Local Address
+          hostname.startsWith('fd00:') || // IPv6 Unique Local Address
+          hostname.startsWith('fe80:') // IPv6 Link-local
         ) {
           return false;
         }
